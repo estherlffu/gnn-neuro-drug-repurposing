@@ -14,7 +14,7 @@ Earlier runs produced near-chance disease→drug AUPRC (~0.04) mainly because:
 2. Pruning, split construction, and message-passing edge masks were loosely coupled
 3. Restricting candidates to drugs that already have an indication can inflate metrics but excludes true repurposing candidates
 
-Defaults in this repo:
+Defaults in this repo: 
 
 - **Candidates = all `DRG` nodes in the working graph** (same as TxGNN). Do not limit ranking to drugs that already have an indication
 - **Supervision = known `INDICATION` / `CONTRAINDICATION` edges**
