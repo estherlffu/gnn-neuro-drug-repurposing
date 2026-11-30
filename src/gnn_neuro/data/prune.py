@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from typing import Iterable
 
+import numpy as np
 import polars as pl
 
 
@@ -114,6 +115,61 @@ def prune_subgraph(
         "n_gene_seeds": len(genes),
         "n_core": len(core),
         "k": k,
+        "n_nodes": pruned_nodes.height,
+        "n_edges": pruned_edges.height,
+        "n_indication": pruned_edges.filter(pl.col("relation") == "INDICATION").height,
+        "n_contraindication": pruned_edges.filter(pl.col("relation") == "CONTRAINDICATION").height,
+        "n_drugs": pruned_nodes.filter(pl.col("label") == "DRG").height,
+        "n_diseases_in_graph": pruned_nodes.filter(pl.col("label") == "DIS").height,
+    }
+    return pruned_nodes, pruned_edges, stats
+
+
+def random_size_matched_subgraph(
+    nodes: pl.DataFrame,
+    edges: pl.DataFrame,
+    *,
+    n_nodes_target: int,
+    must_keep: set[str] | None = None,
+    type_allow: Iterable[str] | None = None,
+    seed: int = 42,
+) -> tuple[pl.DataFrame, pl.DataFrame, dict]:
+    """Ablation control: random induced subgraph with ~same node count.
+
+    Always includes ``must_keep`` (e.g. shared-split clinical endpoints) so
+    evaluation coverage stays comparable, then fills the remainder uniformly
+    at random among allowed node types.
+    """
+    type_allow_set = set(
+        type_allow or {"GEN", "DRG", "DIS", "BPO", "PWY", "PHE", "MFN", "CCO", "ANA"}
+    )
+    allowed = set(
+        nodes.filter(pl.col("label").is_in(list(type_allow_set)))["id"].to_list()
+    )
+    must = (must_keep or set()) & allowed
+    if len(must) > n_nodes_target:
+        raise ValueError(
+            f"must_keep ({len(must)}) exceeds n_nodes_target ({n_nodes_target})"
+        )
+
+    pool = sorted(allowed - must)
+    rng = np.random.default_rng(seed)
+    n_extra = n_nodes_target - len(must)
+    if n_extra > len(pool):
+        chosen_extra = pool
+    else:
+        chosen_extra = rng.choice(pool, size=n_extra, replace=False).tolist()
+
+    keep = set(must) | set(chosen_extra)
+    keep_list = list(keep)
+    pruned_nodes = nodes.filter(pl.col("id").is_in(keep_list))
+    pruned_edges = edges.filter(pl.col("from").is_in(keep_list) & pl.col("to").is_in(keep_list))
+    stats = {
+        "mode": "random_size_matched",
+        "n_nodes_target": int(n_nodes_target),
+        "n_must_keep": len(must),
+        "n_random_extra": len(chosen_extra),
+        "seed": int(seed),
         "n_nodes": pruned_nodes.height,
         "n_edges": pruned_edges.height,
         "n_indication": pruned_edges.filter(pl.col("relation") == "INDICATION").height,
