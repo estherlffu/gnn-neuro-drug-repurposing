@@ -121,10 +121,13 @@ def main() -> None:
         n_target = args.n_nodes_target
         print(f"Using explicit n_nodes_target={n_target}")
 
-    must_keep: set[str] = set()
+    # Keep shared-split clinical endpoints AND all neurodegenerative seed
+    # diseases so drug→disease eval uses the same 79-candidate pool.
+    must_keep: set[str] = set(seeds["diseases"])
     for df in (train, val, test):
         if df.height:
             must_keep |= set(df["drug"].to_list()) | set(df["disease"].to_list())
+    print(f"must_keep: {len(must_keep)} (incl. {len(seeds['diseases'])} seed diseases)")
 
     rand_nodes, rand_edges, rand_stats = random_size_matched_subgraph(
         full_nodes,
