@@ -1,0 +1,949 @@
+\documentclass[11pt]{article}
+\usepackage{acl}
+% \usepackage[review]{acl} << this makes anonymous for blind review
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{makecell}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+% For Vietnamese characters
+% \usepackage[T5]{fontenc}
+% See https://www.latex-project.org/help/documentation/encguide.pdf for other character sets
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out,
+% but it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+
+%Including images in your LaTeX document requires adding
+%additional package(s)
+\usepackage{graphicx}
+\usepackage{algorithmicx}
+\usepackage{float}
+\usepackage{enumitem}
+
+\usepackage[most]{tcolorbox}
+
+\newenvironment{algobox}[1]
+  {\par\addvspace{8pt}
+   \hrule height 0.4pt\vspace{2pt}
+   \refstepcounter{algorithm}%
+   \noindent\textbf{Algorithm \thealgorithm}\ #1\par
+   \vspace{2pt}\hrule height 0.4pt\vspace{2pt}\nopagebreak}
+  {\par\vspace{2pt}\hrule height 0.4pt\par\addvspace{8pt}}
+
+\usepackage{comment}
+\usepackage{booktabs}
+
+% Pseudocode + math packages
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{amsfonts}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{dsfont}
+
+\usepackage{hyperref} 
+
+% If the title and author information does not fit in the area allocated, uncomment the following
+%
+%\setlength\titlebox{<dim>}
+%
+% and set <dim> to something 5cm or larger.
+\usepackage{natbib}
+
+\title{Effects of Domain-Informed Knowledge Graph Pruning on GNN-based Drug Repurposing for Neurodegenerative Disease}
+
+% \author{
+%  \textbf{Leonardo de Farias\textsuperscript{1}},
+%  \textbf{Esther Fu \textsuperscript{1,2}},
+%  \textbf{Kyeongmin Kim\textsuperscript{1,3}}
+% \\
+% \\
+% \textsuperscript{1} Emory College Department of Computer Science,
+% \\
+% \textsuperscript{2} Emory College Department of Neuroscience and Behavioral Biology,
+% \\
+% \textsuperscript{3} Emory College Department of Mathematics.
+% \\
+% \small{
+%     \textbf{Correspondence:} \href{mailto:email@domain}{leonardo.de.farias@emory.edu, esther.fu@emory.edu, kyeongmin.kim@emory.edu}
+% }
+% }
+
+\author{
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering
+    \textbf{Leonardo de Farias}\\
+    \vspace{0.2cm}
+    \small Emory College Department of Computer Science\\
+    \vfill
+    \vspace{0.2cm}
+    \footnotesize \href{mailto:leonardo.de.farias@emory.edu}{leonardo.de.farias@emory.edu}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.36\textwidth}
+    \centering
+    \textbf{Esther Fu}\\
+    \vspace{0.1cm}
+    \small Emory College Department of Neuroscience and Behavioral Biology,\\ Emory College Department of\\ Computer Science\\
+    \vfill
+    \vspace{0.1cm}
+    \footnotesize \href{mailto:esther.fu@emory.edu}{esther.fu@emory.edu}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.28\textwidth}
+    \centering
+    \textbf{Kyeongmin Kim}\\
+    \vspace{0.1cm}
+    \small Emory College Department of Mathematics,\\ Emory College Department of Computer Science\\ 
+    \vfill
+    \vspace{0.1cm}
+    \footnotesize \href{mailto:kyeongmin.kim@emory.edu}{kyeongmin.kim@emory.edu}
+  \end{minipage}
+}
+  
+\begin{document}
+\nocite{*}
+\maketitle
+\begin{abstract}
+This document is a supplement to the general instructions for *ACL authors. It contains instructions for using the \LaTeX{} style files for ACL conferences.
+The document itself conforms to its own specifications, and is therefore an example of what your manuscript should look like.
+These instructions should be used both for papers submitted for review and for final versions of accepted papers.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Broad Impacts}
+
+%add url to click on source then it'll go to references!
+Neurological disorders negatively affect memory and other cognitive abilities, often greatly impacting daily living. In 2021, over $50\%$ of Americans exhibited "conditions impacting nervous system health" \cite{ney2025burden}. For Alzheimer's disease alone, there has been a percentage-based increase in older patients in every U.S. state from 2010 to 2025 \cite{Weuve}. Evidently, the epidemic of neurological disorders in the United States is a notable issue, and it ought to be addressed.
+
+Fortunately, there are ways to treat such disorders using FDA-approved drugs \cite{kinch2015analysis}. 
+However, drugs are quite expensive to create and develop. For instance, cancer researchers from various European universities systematically analyzed the cost of research and development (R\&D) of a new drug, examining over 20 relevant papers from "Pubmed, Embase and EconLit electronic databases" \cite{schlander2021much}. They found "no universally correct" cost estimate, but noted a minimum of over \$160 million. 
+
+By definition, drug repurposing refers to identifying "potential new uses" for existing drugs \cite{fda2026drug}. Specifically, an existing drug that treats a neurological disorder could be $\textit{repurposed}$ to treat a different neurological disorder. Furthermore, because repurposed drugs have already been tested for safety in humans, repurposing can skip much of early-stage discovery and move from preclinical validation directly to phase II clinical trials, reducing both development cost and time to market \cite{kulkarni2023drug}.
+
+Graph neural networks (GNNs) are good at capturing complex relationships in graphs \cite{noble2025what}. Knowledge graphs, which are graphs that represent real-world entities, like drugs, and their relationships, can be used as input to a GNN. In this project, we aim to explore their uses in drug repurposing by discovering new drug-disease interaction edges within a biomedical knowledge graph.
+
+\subsection{Intellectual Merit}
+
+Neuroinflammation is a cellular immune response in the nervous system that protects the brain from infectious agents that can cause disease \cite{Adamu2024}. However, prolonged neuroinflammatory processes play a pivotal role in the initiation and advancement of neurological diseases such as Alzheimer's disease, Parkinson's disease, amyotrophic lateral sclerosis, and epilepsy. Subsequently, many therapeutic approaches for neurological disease target suppression of neuroinflammatory pathways, which have been shown to alleviate disease-associated symptoms and limit neurodegeneration by targeting intermediate biological entities. OptimusKG \cite{Vittor2026}, a biomedical knowledge graph published in early September, maps the relationships linking drugs and diseases, including intermediates, which allows GNNs to explore and generate new drug-disease relationships. However, this breadth comes at a cost. With nearly 200,000 nodes and over 20 million edges, OptimusKG is computationally expensive for GNN training, and many of its relationships may be unrelated to the disease mechanisms of interest, adding noise to drug--disease predictions.
+
+For modeling graphs on diseases, prior work evaluates predictive performance on broad biomedical knowledge graphs. However, less is known about whether biologically guided graph pruning improves drug-disease link prediction for neurodegenerative diseases, which we plan to research. Additionally, although some recent models, including TxGNN, provide multi-hop paths that explain their predictions \cite{Huang2024}, these paths are drawn from broad biomedical KGs and does not reflect a specific disease mechanism. Restricting the graph to neuroinflammation-related entities may yield simpler, biologically coherent explanations.
+
+\subsection{Approach}
+
+We frame drug repurposing as a drug-disease link prediction problem on a biomedical knowledge graph, following the task formulation of TxGNN. Using OptimusKG, we construct two graph conditions: the full graph and a neuroinflammation-pruned subgraph. Following the $k$-hop subgraph extraction approach of Yu et al.\ \cite{Yu2021}, we build the pruned subgraph by selecting pre-specified neurological diseases and inflammatory seed genes and pathways and retaining their $k$-hop neighborhoods. On each graph, we train an R-GCN \cite{Schlichtkrull2018} and a TransE baseline \cite{Bordes2013}. To evaluate them, we remove a subset of known drug--indication edges from both graphs before training and test whether each model recovers them, ranking each held-out edge against a shared candidate drug set using MRR and Hits@$K$, alongside training time and memory usage. For top-ranked novel predictions, we examine the drug--target--pathway--disease paths connecting each drug to its predicted disease to assess biological plausibility. Because both conditions share the same KG source, models, and test edges, any difference in performance can be attributed to the pruning itself, unlike prior work that compared a disease-specific KG against a separately built general KG using different models \cite{Wang2025}.
+
+\subsection{Findings}
+
+We expect to find that our neuroinflammation-guided pruning will improve our GNN's performance, reduce computational cost, and increase interpretability of drug-disease relationships.
+
+A previous study found that filtering two biomedical KGs for the purpose of generating drug repurposing predictions improved drug–disease link prediction performance, measured by filtered mean reciprocal rank, through a more efficient learning process \cite{Ratajczak2022}. By removing ambiguous relations, the number of entities in Hetionet KG was reduced by 60\% and in DRKG by 26\%; prediction performance improved by 40.8\% and 14.2\%, respectively. Furthermore, prioritization of antiviral compounds for SARS CoV-2 also improved, assessed by comparing how the final model ranked chosen compounds –– all of which were investigated as antiviral drugs in the treatment of COVID-19. However, we anticipate that drugs for neurodegenerative conditions that act through non-inflammatory mechanisms may rank lower, affecting overall GNN performance of our pruned model.
+
+Additionally, GNNs are known to suffer from high computational and resource costs due to their ability to learn with high accuracy on structured graph data. Therefore, pruning can be used to address the limitations in efficiency and scalability by reducing inference time, memory utilization, and computational costs, while preserving performance \cite{khedri2025pruningquantizationimpactgraph}. By pruning OptimusKG to exclude entities unrelated to neuroinflammation, we expect to see a similar reduction of computational costs.
+
+Finally, we expect our pruned KG to provide better insight into drug-disease predictions through less ambiguous biologically-based information, including more direct intermediary pathways, targets, and biomarkers.
+
+\subsection{Contribution}
+
+Although prior works have shown that removing ambiguous relationships from biomedical KGs can improve drug repurposing predictions, it remains unclear whether retaining relationships selected for their biological relevance improves GNN predictions for drug-disease relationships. Therefore, our study extends this question by testing whether neuroinflammation, rather than ambiguity alone, can serve as a biologically grounded criterion for selecting which entities and relationships to retain in the context of neurological diseases. Comparing GNN performance on broad and pruned OptimusKG will help clarify whether disease-relevant biological context is helpful for drug–disease link prediction or whether connections beyond our biological domain remain valuable.
+
+In addition, we will generate a ranked list of drug–disease associations for neurological disorders, including previously unrecorded relationships. By examining the targets and pathways connecting leading candidates to each disease, we aim to produce interpretable drug repurposing hypotheses that can guide future experimental testing. It is important to note, though, that these predictions will be candidates for investigation, rather than concrete evidence for effective treatment.
+
+\section{Related Works}
+
+\subsection{GNN model}
+Early KG link prediction methods learn an embedding for each entity and relation and score triples directly. TransE \cite{Bordes2013} models relations as translations, while RotatE models them as rotations in complex space, capturing symmetric, inverse, and compositional patterns \cite{sun2018rotate}. However, these models ignore multi-hop neighborhoods, and TransE cannot represent symmetric relations such as protein–protein interactions in OptimusKG \cite{Vittor2026}, so we adopt RotatE as our baseline without message passing.
+
+GNNs address this by propagating information along edges. R-GCN aggregates neighbor messages with relation-specific weights and improves link prediction by 29.8\% over a decoder-only model \cite{Schlichtkrull2018}. Attention-based models followed: HAN uses attention over hand-specified meta-paths \cite{wang2019heterogeneous}, and HGT uses type-specific attention \cite{hu2020heterogeneous}. Yet HAN depends on meta-path design, transformer-based graph models tend to favor well-connected nodes \cite{noori2025graph}, and these GNNs degrade notably on diseases with no approved drugs \cite{Huang2024}.
+
+Building on these two lines, TxGNN \cite{Huang2024} and PROTON \cite{noori2025graph} represent the current state of the art. TxGNN combines a relation-specific GNN encoder and a DistMult decoder with a metric learning module that borrows knowledge from similar diseases, improving zero-shot AUPRC by 49.2\% for indications and 35.1\% for contraindications across 17,080 diseases \cite{Huang2024}. PROTON specializes the attention-based line for neurology, training a 578M-parameter HGT on a brain-contextualized KG and evaluating drug repurposing across 17 neurological diseases \cite{noori2025graph}. However, both models leave the graph itself largely unquestioned. TxGNN trains a single model on the full KG for all diseases, even though its own Explainer shows that about 15\% of edges preserve nearly all of its performance \cite{Huang2024}. PROTON improves disease specificity only by adding brain-specific data, which demands heavy computation, and it was validated on just three diseases \cite{noori2025graph}. We therefore take the opposite direction: rather than enlarging the model or the graph, we prune a general KG toward neuroinflammation before training. We first compare RotatE and R-GCN on the full and pruned OptimusKG, so that any gain unique to R-GCN can be attributed to the removal of noisy message paths. Because TxGNN is general-purpose and open-source \cite{Huang2024}, we further aim to retrain it on both graphs to test whether pruning also benefits a state-of-the-art model. PROTON, in contrast, is tied to its own brain-augmented KG and is too computationally demanding to retrain on OptimusKG, so we treat it as a point of contrast rather than a baseline.
+
+\subsection{Pruning}
+Existing literature has empirically demonstrated that pruning a general knowledge graph is more efficient and yields better results. KGPruning is a pruning method that outputs a knowledge graph with a hierarchical structure. Having such “a tree-structured taxonomy” \cite{wu2023taskdriven} output in ten independent experiments yielded a better performance than Probase, which reported to have 92\% accuracy. %Add another example, as wikidata one isn't good
+
+Pruning has been applied to drug repurposing as well. Bioinformatics researchers sought to combat the issue of models underfitting "data that is most relevant for the desired relation type" \cite{Ratajczak2022}. They did this by obtaining metapaths to filter Hetionet and DKRG, which are two biomedical knowledge graphs. They reduced the number of entities (i.e. nodes) by 60\% and 26\% on Hetionet and DKRG, respectively. They also improved performance by over 20\% and 8\% on both graphs, respectively. While their results were useful for "prioritization of antiviral compounds for SARS CoV-2", we plan to do drug repurposing for neurological diseases. Furthermore, we plan to use PrimeKG and OptimusKG, which are much larger than Hetionet and DKRG.
+
+Researchers have looked into drug repurposing within the subdomain of neurology. \citet{prabhakar2023selfpruning} created a self-pruning GNN that is able to predict multiple sclerosis with high accuracy. \citet{li2026neurogrip} used LLMs to create and prune knowledge graphs for seizure diagnosis. While the aforementioned papers address a specific subset of neurological diseases, we plan to tackle drug repurposing for any neurological disease.
+
+\subsection{Validation and Interpretability}
+
+To evaluate the performance of TxGNN, the authors tested how well the model generalized its insights to previously unseen diseases using three holdout strategies \cite{Huang2024}. Under random link holdout, a random subset of known drug-disease treatment pairs was removed for testing while the remainder of the graph was retained for training. Although this is a standard benchmarking strategy for drug-repurposing models, it is not appropriate for evaluating diseases with no FDA-approved drugs. Since diseases in the holdout set retain some known drug indications and contraindications in the training graph, predictions rely on similarities through intermediate nodes. In this setting, TxGNN achieved an area under the precision-recall curve (AUPRC) of 0.913 for indication prediction, which indicates better performance than other existing models like HAN, with the next-best score of 0.873.
+
+To further assess generalization, \citealt{Huang2024} used zero-shot disease holdout and disease-area holdout strategies. In zero-shot disease holdout, entire diseases were randomly selected for testing, with all their associated drug indications and contraindications removed from the training graph. This method evaluates whether the model can predict drug candidates for diseases with no treatment links seen during training. TxGNN achieved an AUPRC of 0.873 for indication prediction and 0.801 for contraindication. In disease-area holdout, all diseases within nine predefined biological disease areas were heldout together, including neurodegenerative diseases, cancerous diseases, and autoimmune diseases. This is a stricter test of generalization, compared to the previous method, since the model makes predictions without disease-drug information about an entire disease category during training. Under this evaluation, the authors found that TxGNN achieved relative AUPRC gains of 0.5\% to 59.3\% for indications and 11.8\% to 35.6\% for contraindications across nine disease areas.
+
+In another paper, GDRnet formulates drug repurposing as binary link prediction, where the model learns whether a drug-disease edge exists \cite{DOSHI2022105992}. Along with the previously introduced random holdout method, it assesses performance by recovering known drug-disease links on held-out data, ranking candidate drugs for each disease, and assessing whether known COVID-19 drugs received higher predicted scores than non-therapeutic candidates. However, since the model reduces the problem to a binary prediction, its interpretability was limited to the predicted link score.
+
+Beyond predictive performance, prior works on drug repurposing also incorporated biological and clinical interpretability into their evaluation \cite{Huang2024, hsieh2021drug, pillai2024validation}. 
+
+For TxGNN, the authors used GraphMask to identify subgraphs that connect predicted drug and disease by assigning edge-importance scores and extracting multi-hop explanation paths \cite{Huang2024}. These paths were then evaluated by removing the highest- or lowest-importance edges and measuring the resulting change in model confidence. Furthermore, the authors assessed whether highly ranked predictions aligned with real-world clinical data using electronic medical records. They curated a cohort of more than 1.2 million adults with at least one prescription and one diagnosis, then used a disease-drug co–occurrence ratio to measure whether a drug was disproportionately prescribed among patients with a given disease relative to patients with other diseases. For each disease, novel TxGNN drug candidates were stratified into top 1, top 5, top 5\%, and bottom 50\% prediction groups. Top-ranked candidates showed substantially higher mean log odds ratios than lower-ranked candidates, indicating that high-confidence model predictions were more consistent with observed drug-disease use patterns from clinical data.
+
+\citealt{hsieh2021drug} evaluated their GNN-ranked drug candidates with independent biological and clinical evidence. For each candidate, the authors examined whether the drug's known targets or gene-expression signatures overlapped with SARS-CoV-2 host-response signatures, using gene set enrichment analysis –– a method to assess whether drug-induced changes were associated with disease-relevant biological processes.
+
+In a separate review on validation approaches for computational drug-repurposing predictions, \citealt{pillai2024validation} emphasized that a single prediction score is insufficient to establish a credible therapeutic hypothesis. Thus, they introduced various other validation strategies, including retrospective clinical analysis, literature support and survey, electronic health records or insurance claims, clinical trial databases, and experimental support, among others. In conclusion, the authors highlight that evaluating drug candidate predictions by GNN models requires context from independent biological, clinical, or experimental evidence, or a combination of these. Our work will leverage a combination of the aforementioned approaches to validate our model, including assessing generalization with random and zero-shot disease holdout, scrutinizing explanatory pathways, and consulting existing literature.
+
+\section{Approach}
+
+\subsection{Overall Architecture}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Pruning overall arch.jpg}
+    \caption{Overall architecture: The ranked candidate outputs of the full KG (baseline) and pruned subgraph will be compared.}
+    \label{fig:overall-arch}
+\end{figure}
+
+\subsection{Loading Knowledge Graph}
+
+For general drug repurposing applications, knowledge graphs need to be loaded with biological nodes and edges that are descriptive about relationships between said nodes. Each node should contain some label and properties. For example, OptimusKG's node properties include the official gene symbol and genomic location.
+
+As for loading the knowledge graph, it suffices to receive two input files: one of nodes and another of edges. The files can be of various types: \verb|.csv|, \verb|txt|, \verb|.parquet|, etc. Make a node structure type with relevant properties. If not already done, add a property to each node that connects its edges to other nodes. Go through each tuple in the node file and populate some graph $G$. Then go through each tuple in the edge file and modify the nodes accordingly.
+
+\begin{algobox}{Loading a General Biomedical Knowledge Graph}
+%    \vspace{0.33em}
+    
+    Precondition: $\textbf{Node}$ and $\textbf{Edge}$ are object types that describe nodes and edges, respectively.\vspace{0.15em}
+    
+    \small
+    \begin{algorithmic}[1]
+        \Procedure{LOADKG}{nodesFile, edgesFile}
+            \State $G \gets \{\}$
+            \ForAll{distinct by id node $u$ in nodesFile}
+                \State $G.add(u)$
+            \EndFor
+            \ForAll{distinct edge $e$ in edgesFile}
+                \State $u \gets e.from$
+                \State $v \gets e.to$
+                \State $G.get(u).outgoing.add(v)$
+                \If{$e$ is bidirectional}
+                    %undirected is a type in optimuskg structure
+                    \State $G.get(v).outgoing.add(u)$
+                \EndIf
+            \EndFor
+            \State \Return $G$
+        \EndProcedure
+    \end{algorithmic}
+\end{algobox}
+
+\subsection{Pruning}
+
+The pruning algorithm (\textbf{Algorithm 2}) represents the novelty of this project. EXTRACT-SUBGRAPH takes in knowledge graph $G$ and other parameters, as listed below, as input, and uses the RESOLVE helper method to assign seed nodes. EXTRACT-SUBGRAPH outputs nodes and edges, representing the pruned subgraph.
+
+\begin{itemize}[noitemsep, topsep=0pt]
+  \item $G$: a knowledge graph, with nodes that have an id, type, and edges between them.
+  \item groups, core\_groups, context\_groups: ordered list of groups either:
+  \begin{itemize}[noitemsep, topsep=0pt]
+    \item Explicit: (type, list of node ids)
+    \item Derived: (type, derive\_from, expand\_ descendants)
+  \end{itemize}
+  \item type\_allow: node types that may enter output as neighbors
+  \item k: specified k-hop threshold
+\end{itemize}
+
+\begin{figure}[H] 
+    \centering
+    \includegraphics[width=0.95\linewidth]{Node connections.jpg}
+    \caption{Example of how node types are connected in a biomedical knowledge graph \cite{Vittor2026}.}
+    \label{fig:node-connections}
+\end{figure}
+
+\begin{algobox}{Pruning a general biomedical knowledge graph.}
+\small
+\begin{algorithmic}[1]
+\Procedure{RESOLVE} {$G$, $groups$}
+\State $seeds \gets \{\}$
+\ForAll{group $g$ in groups, in order}
+    \If{$g$ is explicit}
+        \State $nodes[g] \gets$ nodes in $G$ with type $g.type$ and id in $g.id$
+    \Else 
+        \State $source \gets nodes[g.derive\_from]$
+        \If{$g.expand\_descendants$}
+            \State $source \gets source \;\cup$ all descendants of $source$
+        \EndIf 
+        \State $nodes[g] \gets$ nodes in $G$ with type $g.type$ connected to any node in $source$
+    \EndIf 
+    \State $seeds \gets seeds \cup nodes[g]$
+    \EndFor 
+\State \Return $seeds$
+\EndProcedure
+\Statex
+\Procedure{EXTRACT-SUBGRAPH}{$G$, core\_groups, context\_groups, type\_allow, k}
+    \State $core \gets$ \Call{RESOLVE}{$G$, core groups}
+    \State $reached \gets core$
+    \For{$hop = 1$ \textbf{to} $k$}
+        \State $frontier \gets$ nodes not in $reached$, connected to any node in $reached$, with type in $type\_allow$
+        \State $reached \gets reached \cup frontier$
+    \EndFor
+    \State $neighbors \gets reached \setminus core$
+    \State $context \gets$ \Call{Resolve}{$G$, $context\_groups$}
+    \State $anchored \gets$ nodes in $context$ adjacent to any node in $core \cup neighbors$
+    \State $keep \gets core \cup neighbors \cup anchored$
+    \State $output\_nodes \gets$ nodes in $keep$
+    \State $output\_edges \gets$ edges of $G$ with both ends in $keep$
+    \State \Return $output\_nodes$, $output\_edges$
+\EndProcedure
+\end{algorithmic}
+\end{algobox}
+
+
+\subsection{Knowledge Graph Embedding}
+%Analyze time complexity and say what it is!
+
+%Be consistent with notation (using what other algorithms have)
+
+%What research papers do this: list them!
+Embedding is often done in preparation of GNN training because it transforms the knowledge graph into a lower dimensional vector space.
+
+The output of an embedding is $E^*$ and $R^*$. The former represents the learned embedding for each node while the latter represents the learned embedding for the possible relationships between nodes. Both $E^*$ and $R^*$ can be deconstructed into a graph $G$, which can be later fed into $\textbf{Algorithm 4}$. $T$ is the training set containing a list of triples $(h, r, t)$.
+
+The idea behind embedding a graph into lower space while capturing its original essence is using some function $f_r(h, t)$ to test and correct existing relationships. \textbf{Algorithm 3} commences by randomly initializing $\textbf{E}$ and $\textbf{R}$. While the loss is greater than some $\epsilon$ or the number of iterations is under some $K_{max}$, the algorithm batches true relationships $T_B$ and artificial (predominantly false) relationships $T'_B$. The loss is determined by the scoring functions' outputs for true and false relationships. $f_r(h, t)$ represents the "distance" between $h$ and $t$ under some relationship $r$, so a lower $f_r(h, t)$ implies a more authentic relationship. Thus, it is ideal to minimize $f_r(h, t)$ and maximize $f_r(h', t')$. Both $\textbf{E}$ and $\textbf{R}$ update using their gradients with respect to $L$. Regularization is also added to $L$ for lower overfitting to $\textbf{E}$ and $\textbf{R}$.
+
+% Overall time complexity
+The time complexity is predominantly bounded by the most expensive operations (lines $4-6$). Let $n = |\textbf{E}|$, which is the number of nodes. Let $m = |T|$, which is the number of edges. Sampling $T_B$ is $O(B)=O(m)$. Constructing $T'_B$ requires going through each edge in $T_B$ and artificially creating edges from each node (fixing $h'$ versus fixing $t'$), which is $O(nB)$. Computing $L$ is $O(|T_B||T'_B|) = O(nB^2) = O(nm^2)$. Since these lines are run potentially $O(K_{max})$ times, the total time complexity is $O(nm^2K_{max})$.
+
+\begin{algobox}{General Knowledge Graph Embedding Training}
+    \small
+    \begin{algorithmic}[1]
+        \Require Knowledge graph $G = (\mathcal{E}, \mathcal{R}, \mathcal{T})$, dimension $d$, learning rate $\eta$, batch size $B$, margin $\gamma > 0$, weight $\lambda > 0$
+        \Ensure $\mathbf{E}^* \in \mathbb{R}^{|\mathcal{E}| \times d}$, $\mathbf{R}^* \in \mathbb{R}^{|\mathcal{R}| \times d}$
+        \Function{TrainKnowledgeGraphEmbeddings}{$G, d, \eta, B, \gamma, \lambda$}
+            \State Initialize $\mathbf{E} \mathord{\sim} \mathcal{U}\left(-\frac{6}{\sqrt{d}}, \frac{6}{\sqrt{d}}\right)$ 
+            \Statex \quad and $\mathbf{R} \mathord{\sim} \mathcal{U}\left(-\frac{6}{\sqrt{d}}, \frac{6}{\sqrt{d}}\right)$
+            \While{$\text{loss} > \epsilon \text{ and } k < K_{\max}$}
+                \State Sample $\mathcal{T}_B \subset \mathcal{T}$ where $|\mathcal{T}_B| = B$
+                \State Construct $\mathcal{T}_B'$ for $(h, r, t) \in \mathcal{T}_B$:
+                \Statex \quad $\mathcal{T}_B' = \{ (h', r, t) \mid h' \in \mathcal{E} \setminus \{h\} \} \;\cup$
+                \Statex \quad \quad \ \ $\{ (h, r, t') \mid t' \in \mathcal{E} \setminus \{t\} \}$
+                \State $\mathcal{L} \leftarrow \sum_{(h,r,t) \in \mathcal{T}_B} \sum_{(h',r,t') \in \mathcal{T}_B'} \max\Big(0, \gamma$ 
+                \Statex \quad $+ f_r(h, t) - f_r(h', t')\Big) + \lambda \left(\|\mathbf{h}\|_2^2 + \|\mathbf{r}\|_2^2 + \|\mathbf{t}\|_2^2\right)$
+                \State Update parameters: $\Theta \leftarrow \Theta - \eta \nabla_{\Theta} \mathcal{L}$ 
+                \Statex \quad where $\Theta = \{\mathbf{E}, \mathbf{R}\}$
+                \State $\mathbf{e}_i \leftarrow \frac{\mathbf{e}_i}{\max(1, \|\mathbf{e}_i\|_2)} \quad \forall i \in \mathcal{E}$
+                \State $k \leftarrow k + 1$
+            \EndWhile
+            \State \textbf{return} $\mathbf{E}, \mathbf{R}$
+        \EndFunction
+    \end{algorithmic}
+\end{algobox}
+
+\subsection{GNN Inference}
+
+The embedding step above treats every triple independently: the score of $(h, r, t)$ depends only on the vectors of $h$, $r$, and $t$, so no information flows from an entity's neighborhood. A graph neural network instead lets each entity collect information from its neighbors before scoring. This is better suited to drug-repurposing, since it also incorporates the intermediate entities (e.g. targets and pathways) that connect a drug to a disease.
+
+Let $G=(V,E,R)$ be the input knowledge graph, either the full graph or the pruned graph returned by \textsc{ExtractSubgraph}, where $R$ is the set of relation types. Because OptimusKG is heterogeneous, with many node and edge types, a standard GCN that applies one shared weight to all neighbors would mix, for example, a drug--target edge with a gene--pathway edge. We therefore use R-GCN \cite{Schlichtkrull2018}, which keeps a separate weight matrix for each relation type and aggregates neighbor messages per relation. Stacking $L$ layers lets an entity see its $L$-hop neighborhood, so a drug's embedding can reflect the targets and pathways connecting it to a disease. This is also where pruning matters: in the pruned graph, messages come only from neuroinflammation-related neighbors, whereas in the full graph they also include many unrelated edges.
+
+The encoder produces an embedding for every node, and a decoder then scores a candidate triple $(h, r, t)$ from the final embeddings of its two entities. We use a DistMult-style bilinear decoder, which is cheap to evaluate and lets us score all candidate drugs for a disease in one pass. Candidate drugs for a disease are ranked by the score of the target relation $r^{*}$ (drug--disease indication). The same procedure is applied to the full and pruned graphs so that the two settings can be compared directly. Notation used below:
+
+\noindent $r^{*}$: target relation (drug--disease indication)
+ 
+\noindent $L$, $d$: number of layers and embedding dimension
+ 
+\noindent $K$: number of negative triples per positive triple
+ 
+\noindent $X^{(0)} \in \mathbb{R}^{|V| \times d}$: initial node embeddings
+ 
+\noindent $\Theta$: all learnable parameters (embeddings, layer weights, relation vectors)
+ 
+Each layer updates the embedding of node $i$ as
+\begin{equation}
+    h_i^{(l+1)} = \sigma\Big( W_0^{(l)} h_i^{(l)} + \sum_{r \in R} \sum_{j \in \mathcal{N}_i^{r}} \frac{1}{c_{i,r}} W_r^{(l)} h_j^{(l)} \Big),
+    \label{eq:rgcn}
+\end{equation}
+where $\mathcal{N}_i^{r}$ is the set of neighbors of $i$ under relation $r$, $c_{i,r}=|\mathcal{N}_i^{r}|$ is a normalization constant, and $W_0^{(l)}$ is a self-connection weight. A triple is scored by a bilinear decoder $f(h,r,t) = e_h^{\top} \mathrm{diag}(m_r)\, e_t$, where $e_h$ and $e_t$ are the final-layer embeddings and $m_r \in \mathbb{R}^{d}$ is a learned vector for relation $r$.
+
+For training, we split the drug--disease indication edges into train, validation, and test sets. The validation and test edges are removed from the message-passing graph, so the model never sees them while encoding. Each training edge serves as a positive example, and replacing its tail with $K$ randomly sampled nodes produces negative examples. We train the model with cross-entropy so that positives score higher than negatives.
+
+At inference time, we run the trained encoder on all visible edges $E_{vis}$. For a disease $v$, we score every drug $u$ with $f(h_u, r^{*}, h_v)$ and rank the drugs by score. Algorithm~\ref{alg:rgcn} summarizes this procedure.
+ 
+\begin{algobox}{R-GCN training and drug ranking on a knowledge graph}
+\label{alg:rgcn}
+\small
+\begin{algorithmic}[1]
+\Procedure{RGCN}{$E_{msg}$, $X^{(0)}$, $L$}
+    \State $H^{(0)} \gets X^{(0)}$
+    \For{$l = 0$ \textbf{to} $L-1$}
+        \ForAll{node $i$ in $V$}
+            \State $h_i^{(l+1)} \gets$ Eq.~(\ref{eq:rgcn}) using only edges in $E_{msg}$
+        \EndFor
+    \EndFor
+    \State \Return $H^{(L)}$
+\EndProcedure
+\Statex
+\Procedure{TRAIN}{$G$, $r^{*}$, $K$}
+    \State $E_{train}, E_{val}, E_{test} \gets$ split edges with relation $r^{*}$
+    \State $E_{vis} \gets E \setminus (E_{val} \cup E_{test})$
+    \State initialize $\Theta$
+    \ForAll{epoch}
+        \ForAll{minibatch}
+            \State $B^{+} \gets$ sample from $E_{train}$
+            \State $B^{-} \gets$ for each triple in $B^{+}$, replace the tail with $K$ random nodes
+            \State $H \gets$ \Call{RGCN}{$E_{vis} \setminus B^{+}$, $X^{(0)}$, $L$}
+            \State $loss \gets$ cross-entropy of $f$ over $B^{+}$ (label 1) and $B^{-}$ (label 0)
+            \State update $\Theta$ by gradient descent on $loss$
+        \EndFor
+        \State evaluate on $E_{val}$ and keep the best $\Theta$
+    \EndFor
+    \State \Return $\Theta$
+\EndProcedure
+\Statex
+\Procedure{RANK}{$G$, $\Theta$, $v$}
+    \State $H \gets$ \Call{RGCN}{$E_{vis}$, $X^{(0)}$, $L$}
+    \ForAll{drug $u$ in $V$}
+        \State $s_u \gets f(h_u, r^{*}, h_v)$
+    \EndFor
+    \State \Return drugs sorted by $s_u$ in descending order
+\EndProcedure
+\end{algorithmic}
+\end{algobox}
+ 
+\begin{comment}
+The first line of the file must be
+\begin{quote}
+\begin{verbatim}
+\documentclass[11pt]{article}
+\end{verbatim}
+\end{quote}
+
+To load the style file in the review version:
+\begin{quote}
+\begin{verbatim}
+\usepackage[review]{acl}
+\end{verbatim}
+\end{quote}
+For the final version, omit the \verb|review| option:
+\begin{quote}
+\begin{verbatim}
+\usepackage{acl}
+\end{verbatim}
+\end{quote}
+
+To use Times Roman, put the following in the preamble:
+\begin{quote}
+\begin{verbatim}
+\usepackage{times}
+\end{verbatim}
+\end{quote}
+(Alternatives like txfonts or newtx are also acceptable.)
+
+Please see the \LaTeX{} source of this document for comments on other packages that may be useful.
+
+Set the title and author using \verb|\title| and \verb|\author|. Within the author list, format multiple authors using \verb|\and| and \verb|\And| and \verb|\AND|; please see the \LaTeX{} source for examples.
+
+By default, the box containing the title and author names is set to the minimum of 5 cm. If you need more space, include the following in the preamble:
+\begin{quote}
+\begin{verbatim}
+\setlength\titlebox{<dim>}
+\end{verbatim}
+\end{quote}
+where \verb|<dim>| is replaced with a length. Do not set this length smaller than 5 cm.
+\end{comment}
+
+
+\section{Experiment}
+
+\subsection{Data Selection}
+In order to conduct neuroinflammation-informed pruning on OptimusKG, we selected seeds based on several node types: biological process (BPO), gene (GEN), disease (DIS). These nodes were chosen to capture complementary levels of biological information related to neuroinflammation and neurodegeneration. Together, BPO and GEN seeds provide biological information about pathways, cellular processes, and molecular-level gene expression. DIS seeds anchor the graph to neurodegenerative diseases of interest, ensuring that pruning preserves relationships relevant to the experimental task.
+
+\vspace{0.1cm}
+
+\noindent BPO: We selected six nodes that correspond to neuroinflammatory Gene Ontology terms: Neuroinflammatory response (GO:0150076), glial cell activation (GO:0061900), reactive gliosis (GO:0150103), microglial cell activation (GO:0001774), astrocyte activation (GO:0048143), and regulation of neuroinflammatory response (GO: 0150077). We also took their BPO-BPO descendants, giving us 19 total BPOs.
+
+\noindent GEN: nodes were then determined by taking their DIS-GEN descendants of the selected BPOs (i.e. GEN nodes connected to the six neuroinflammatory BPO nodes), giving us 141 GEN nodes.
+
+\noindent DIS: nodes were determined based on ten common neurodegenerative diseases \cite{MedlinePlus_DegenerativeNerveDiseases}. From those nodes, we took their DIS-DIS descendants, leaving us with 79 total DIS nodes.
+
+\begin{table*}[h]
+\centering
+\small
+\caption{Preliminary graph-sizing experiment for each seed set and hop radius $k$. The setting used in our experiments (BPO+gene+disease, $k{=}1$) is in bold.}
+\begin{tabular}{lccrrr}
+\toprule
+Seeds & $k$ & Nodes & Nodes retained & Edges & Edges retained \\
+\midrule
+BPO+GEN         & 1 & 25{,}893 & 19.78\% & 195{,}645  & 1.71\% \\
+                 & 2 & 50{,}975 & 38.93\% & 537{,}876 & 4.69\% \\
+\midrule
+\textbf{BPO+GEN+DIS} & \textbf{1} & \textbf{35{,}594} & \textbf{27.18\%} & \textbf{438{,}948} & \textbf{3.83\%} \\
+                 & 2 & 53{,}842 & 41.12\% & 597{,}134 & 5.21\% \\
+                 & 3 & 63{,}147 & 48.23\% & 615{,}028 & 5.37\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We evaluated different combinations of seed-node types and k-hop expansion parameters in a preliminary graph-sizing experiment to identify a configuration that balanced biological coverage and network complexity (Table 1). This experiment was distinct from the final graph-pruning procedure, informing the subsequent pruning strategy in which we applied additional relationship-specific filtering and node-selection criteria (i.e. GEN neighbor expansion parameters). We selected BPO, GEN, and DIS seed nodes with (k=1) as the preferred configuration for subsequent analyses, retaining 35,594 nodes (27.18\% of the original KG) and 438,948 edges (3.83\% of the original). This provides a balance between biological coverage and network size. Including disease seeds ensured that the network explicitly represented the 79 neurodegenerative diseases of interest, while BPO and GEN seeds provided complementary biological context. One-hop expansion captured the immediate relationships surrounding these seeds without introducing the potentially less relevant connections associated with deeper network expansion. Previous work has highlighted the trade-off between reducing GNN complexity and preserving predictive performance, emphasizing the importance of retaining informative network structure \cite{khedri2025pruningquantizationimpactgraph}.
+
+ Our subsequent pruning, which applies a maximum of 40 GEN-GEN neighbors per gene, limits expansion of the subset through highly connected genes. Our subset retained 12,879 nodes and 90,200 edges, compared to the original KG with 130,931 nodes and 11,460,003 edges.
+
+\subsection{Data Split}
+\label{sec:data-split}
+We formulated drug repurposing as a link prediction task, with the objective of predicting drug–disease indication relationships (DRG-DIS|INDICATION) that were withheld during training. Known drug–disease indication pairs were divided into 90 training : 5 validation : 5 test split using random-pair splitting $(seed = 0)$.
+
+Drug–disease indication edges assigned to the validation and test sets were excluded from the training graph. We used the training set to optimize model parameters, while the validation set was used to monitor performance and select the best model checkpoint based on AUPRC scores. The test set was held out until final evaluation. No cross-validation was performed.
+
+For the unpruned baseline, the resulting split contained 52,356 training, 2,909 validation, and 2,909 test indication pairs. The same prediction task and split proportions were used for comparison with the pruned graph model, which contained 1,177 training, 65 validation, and 65 test indication pairs.
+
+\subsection{Model Descriptions}
+% Kyeongmin - how we chose seed and k for pruning section
+Our research question asks whether neuroinflammation-guided pruning improves drug--disease link prediction for neurodegenerative diseases relative to training on the unpruned knowledge graph. Accordingly, we treat the \textbf{full OptimusKG} as the graph-level baseline (control) and the \textbf{pruned subgraph} as the intervention. We apply the same two models on both graphs so that any change in performance can be attributed to pruning, rather than to a change of architecture. Training and evaluation use a shared held-out set of \texttt{INDICATION} edges.(Section~\ref{sec:data-split}). Model designs follow Section~3(Approach); below explains the roles of each method of the experiment.
+
+\paragraph{RotatE}
+Entities and relations are embedded in complex space and triples are scored by rotations without message passing. We train it on all relation types in the working graph after masking held-out indications. Comparing RotatE on the full-graph baseline versus the pruned graph tests whether pruning helps even without multi-hop neighborhood aggregation.
+
+\paragraph{R-GCN}
+R-GCN with a DisMult decoder is our GNN instantiation of Section~3, following the encoder--decoder pattern of TxGNN. Supervision uses \texttt{INDICATION} edges only; val/test indications are removed from the message-passing graph. On the full-graph baseline, training message passing uses a fixed per-relation edge sample for memory limits, while evaluation encodes the full visible graph; the pruned graphallows denser aggregation. If pruning removes noisy paths, R-GCN should gain more on the pruned graph than on the full-graph baseline.
+
+\paragraph{Experimental contrast.}
+The study is a $2\times 2$ design: $\{\textsc{RotatE},\,\textsc{R-GCN}\} \times \{\textsc{full\ (baseline)},\,\textsc{pruned}\}$.
+Our contribution is to measure whether biologically guided graph reduction improves---or harms---standard KG embedding and relational GNN predictors relative to the full-graph baseline under a shared clinical split.
+
+\subsection{Evaluation Metrics}
+%Still need to refer to existing papers
+To evaluate the performance of the model's predictions, we used three standard metrics for determining how well a model can reconstruct known indications (\citet{Schlichtkrull2018}, \citet{Ratajczak2022}, and \citet{Huang2024}). The training split contains some held-out (supervision) edges and the R-GCN should rank the supervision edges higher. If $(h, r, t)$ represents a ground truth in the supervision portion, then a lower $rank_r(h, t)$ should contribute to a better score. We strive to maximize each of the following metrics:
+
+\begin{enumerate}
+    \item \textbf{Hits@K}: $\frac{1}{|Q|}\sum\limits_{i=1}^{|Q|}\mathds{1}(rank_r(h_i, t_i) \leq K)$, where $Q$ is the set of queried edges.
+    
+    This measures the percentage of ground truth target entities within the model’s top \textit{k} ranked predictions on each head entity. Iff the R-GCN's ranking for $h_i$ has $t_i$ within the top $K$ will the $i$-th query contribute a score of $1$.
+
+    \item \textbf{MRR}: $\frac{1}{|Q|}\sum\limits_{i=1}^{|Q|}\frac{1}{rank_r(h_i, t_i)}$.
+
+    This measures the mean reciprocal rank for each queried ground truth target entity. Unlike Hits@K, MRR assigns a partial score based on the ranking.
+
+    \item \textbf{AUPRC}: A standard metric for imbalanced datasets, it measures the area under the precision-recall curve.
+
+    \begin{enumerate}
+        \item \textbf{Precision}: $TP/(TP+FP)$, where a positive $P$ is a held-out tail $t_i$ of $(h_i, r)$, counted once the ranked list reaches $rank_{r}(h_i, t_i)$. In our case, precision will measure how often the model is correct when it predicts a link.
+
+        \item \textbf{Recall}: $TP/(TP+FN)$. In our case, recall will measure the percentage of actual true links the model predicts.
+    \end{enumerate}
+
+\end{enumerate}
+
+\subsection{Experimental Settings}
+%Talk about using RGCN and RotatE. Experiment should be replicable. Also resources --Leonardo
+
+% can reference the .csv in appendix or something
+Both models use the same OptimusKG graph and the same held-out \texttt{DRG-DIS|INDICATION} split (seed 0). The baseline keeps the allow-listed relations. The pruned graph keeps the disease, gene, and pathway seeds in various \verb|.csv| files, with at most 400 genes per disease, 150 genes per pathway or process, 40 phenotypes per disease, and 40 gene neighbors per gene.
+
+The R-GCN scores a drug and a disease by the genes, pathways, processes, and phenotypes they still share after all drug--disease edges are removed. Training uses Adam ($10^{-2}$), batch size 512, and cross-entropy for 5{,}000 steps, with validation every 250 steps and early stopping on validation AUPRC (patience 10). Each supervision entity is ranked against every disease in the graph. We report MRR and Hits@K (for $K\in \{1, 3, 10\}$) on the full graph and on the pruned subset. 
+
+RotatE uses dimension 128, margin 9, Adam ($10^{-3}$), batch size 2{,}048, and 32 type-matched negatives with the self-adversarial loss, for 20{,}000 steps. Evaluation uses 100 filtered negatives per edge (sampling seed 123). We report the same metrics as for R-GCN.
+
+As for the computing resources, each researcher had access to one GPU per job in a Hopper cluster with SLURM as the workload manager. We also had up to $100$ GB of memory.
+
+\subsection{Model Development}
+% How model was developed. Tell a story about what we did (disease subset, task isolation)
+We initially formulated drug repurposing as a bidirectional link prediction task involving both drug–disease indications and contraindications. These relationships were represented as distinct edge types in the knowledge graph, allowing the model to learn both therapeutic associations and potentially unfavorable drug–disease relationships.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Filtered ranking on \texttt{INDICATION} (random-pair split 90/5/5,
+seed~$=$~42). Full = unpruned OptimusKG baseline; pruned = BPO+GEN+DIS,
+$k{=}1$. (A)~disease$\to$drugs ranks all DRG nodes in the working graph.
+(C)~drug$\to$diseases ranks 79 neurodegenerative seed diseases.
+\texttt{CONTRAINDICATION} is omitted: too few edges for reliable ranking
+analysis in this setting.}
+\label{tab:main-results}
+\begin{tabular}{llccccc}
+\toprule
+Graph & Model & MRR & Hits@1 & Hits@3 & Hits@10 & AUPRC \\
+\midrule
+\multicolumn{7}{l}{\textit{(A) INDICATION, disease $\to$ drugs}} \\
+full (baseline) & RotatE & 0.009 & 0.000 & 0.000 & 0.015 & 0.010 \\
+pruned          & RotatE & 0.019 & 0.000 & 0.015 & 0.061 & 0.015 \\
+full (baseline) & R-GCN  & 0.024 & 0.000 & 0.015 & 0.076 & 0.019 \\
+pruned          & R-GCN  & 0.028 & 0.000 & 0.015 & 0.076 & 0.036 \\
+\midrule
+\multicolumn{7}{l}{\textit{(C) INDICATION, drug $\to$ 79 neurodegenerative diseases}} \\
+full (baseline) & RotatE & 0.518 & 0.336 & 0.626 & 0.916 & 0.421 \\
+pruned          & RotatE & 0.564 & 0.424 & 0.621 & 0.916 & \textbf{0.501} \\
+full (baseline) & R-GCN  & 0.079 & 0.036 & 0.057 & 0.137 & 0.012 \\
+pruned          & R-GCN  & \textbf{0.588} & \textbf{0.369} & \textbf{0.708} & \textbf{0.969} & 0.448 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Development pilots on the pruned graph (R-GCN).
+Trial~1: bidirectional indication+contraindication.
+Trial~1$^\ast$/2: drug$\to$disease \texttt{INDICATION} only under random-pair 90/5/5.
+Trial~3: same task under a family-based split.
+Final paper results use the random-pair drug$\to$79-disease setting
+(Table~\ref{tab:drug-to-dis}).}
+\label{tab:dev-pilots}
+\begin{tabular}{clccccc}
+\toprule
+Trial & Task / split & Test AUPRC & MRR & H@1 & H@3 & H@10 \\
+\midrule
+1 & disease$\to$drug (bi-dir.) & 0.151 & 0.262 & 0.212 & 0.273 & 0.333 \\
+1$^\ast$ & drug$\to$disease (bi-dir.) & 0.287 & 0.875 & 0.833 & 0.879 & 0.985 \\
+2 & drug$\to$disease (random) & \textbf{0.448} & 0.588 & 0.369 & 0.708 & 0.969 \\
+3 & drug$\to$disease (family) & 0.346 & 0.544 & 0.342 & 0.665 & 0.979 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+However, during development, we refined the prediction objective to focus exclusively on indication prediction. This decision was primarily motivated by our research objective of identifying existing therapeutics with potential for repurposing in neurodegenerative diseases. While indication relationships directly capture known therapeutic associations, contraindications represent potential treatment risks, rather than therapeutic benefit. Therefore, combining indications and contraindications as prediction targets could conflate therapeutic relevance with drug-related risks. Furthermore, contraindication relationships were substantially underrepresented in the KG, with the pruned subset only retaining 6 contraindications, which could not support reliable model training and evaluation. Consequently, we focused model optimization on known drug-disease indication pairs.
+
+Preliminary results also revealed significant differences in prediction performance across query directions (i.e. drug-to-disease predictions versus disease-to-drug). Disease-to-drug indication prediction yielded relatively low AUPRC, MRR, and Hit scores, whereas drug-to-disease predictions demonstrated more promising ranking performances (Table~\ref{tab:main-results}). Furthermore, reducing the scope of the task from bidirectional indication and contraindication prediction to unidirectional indication improved drug-to-disease prediction (Table~\ref{tab:dev-pilots}). These results highlighted differences that further motivated our focus on evaluating known drug–to-disease indications.
+
+We compared the R-GCN's performance on the pruned KG with random pair split (Trials 1 \& 2: randomly distributes drug-disease relationships across three sets) and with family-based split (Trial 3: groups related diseases together before assigning split). We found family-based split reduced AUPRC, MRR, and hit scores.
+
+\subsection{Result Tables}
+% kyeongmin -- just put the tables from the slides
+\label{sec:result-tables}
+Table~\ref{tab:drug-to-dis} reports filtered ranking metrics for
+\texttt{INDICATION} under the secondary evaluation setting: for each
+test drug, candidates are the 79 neurodegenerative seed diseases.
+Results use the shared 90/5/5 random-pair split ($n{=}66$ test queries)
+so that full-graph (baseline) and pruned models are compared on the
+same held-out edges.
+\begin{table*}[t]
+\centering
+\small
+\caption{Drug $\to$ diseases (\texttt{INDICATION}): filtered ranking over
+79 neurodegenerative seed diseases. Full = unpruned OptimusKG baseline;
+pruned = BPO+GEN+DIS, $k{=}1$. Shared random-pair split (90/5/5),
+seed~$=$~42.}
+\label{tab:drug-to-dis}
+\begin{tabular}{llccccc}
+\toprule
+Graph & Model & MRR & Hits@1 & Hits@3 & Hits@10 & AUPRC \\
+\midrule
+full (baseline) & RotatE & 0.518 & 0.336 & 0.626 & 0.916 & 0.421 \\
+pruned          & RotatE & 0.564 & 0.424 & 0.621 & 0.916 & 0.501 \\
+\midrule
+full (baseline) & R-GCN  & 0.079 & 0.036 & 0.057 & 0.137 & 0.012 \\
+pruned          & R-GCN  & 0.588 & 0.369 & 0.708 & 0.969 & 0.448 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+In this line of biomedical knowledge-graph drug-repurposing work, TxGNN~\cite{Huang2024} is among the most recent state-of-the-art systems. We nevertheless do not report a direct numeric comparison to TxGNN in Table~\ref{tab:drug-to-dis}. TxGNN is trained and evaluated on a different knowledge graph (PrimeKG-scale resources rather than OptimusKG), and its main evaluation protocols emphasize disease-centric generalization (including zero-shot and disease-area holdouts), which is not the same as our drug$\to$79-disease ranking setup. Because both the underlying KG and the ranking question differ, TxGNN scores are not a meaningful paired baseline on our test bed. We therefore treat TxGNN as methodological context (encoder--decoder GNN with DistMult-style scoring; disease-centric evaluation hygiene) rather than as a head-to-head competitor in the table.
+
+The full-vs-pruned contrast in Table~\ref{tab:drug-to-dis} shows the net effect of our biologically motivated prune, but it confounds \emph{which} nodes are kept with \emph{how many} are kept: the pruned graph is both neuroinflammation-focused and substantially smaller. A size-matched pruning ablation---e.g., removing a comparable fraction of nodes/edges without the BPO/GEN/DIS neuroinflammation criterion---would help separate biological content from raw graph scale. We outline that control and related follow-ups in the next analysis section.
+
+\subsection{Result Interpretations}
+% kyeongmin -- will do after filling out tables
+Table~\ref{tab:drug-to-dis} shows a consistent full$\to$pruned gain on drug$\to$79-disease \texttt{INDICATION} ranking. For RotatE, pruning raises MRR (0.518$\to$0.564) and AUPRC (0.421$\to$0.501) while Hits@10 stays high. For R-GCN the effect is larger: the full-graph baseline is weak (MRR 0.079, AUPRC 0.012), whereas the pruned graph recovers strong ranking (MRR 0.588, Hits@10 0.969, AUPRC 0.448). Within each model, therefore, the neuroinflammation-pruned graph outperforms the unpruned OptimusKG baseline on this task.
+
+As noted in Section~\ref{sec:result-tables}, full-vs-pruned confounds
+\emph{biological content} with \emph{graph size}: the pruned graph is
+both mechanism-focused and much smaller. The present gains therefore
+motivate---but do not yet isolate---a size-matched pruning ablation
+(drop a similar fraction of nodes/edges without the BPO/GEN/DIS
+neuroinflammation criterion). That control belongs in the next analysis
+section and is needed before claiming that biological meaning, rather
+than scale alone, drives the improvement.
+
+\paragraph{Implications for the research question.}
+Our question is whether domain-informed pruning helps GNN-based
+neurological drug repurposing relative to training on the full KG. The results support a positive answer under the drug$\to$79-disease evaluation. Removing neuroinflammation-irrelevant structure does not merely preserve performance---it improves recovery of held-out indications, especially for the message-passing model. This is aligned with the hypothesis that broad OptimusKG connectivity injects noisy paths that hurt relational aggregation more than pure KG embedding. At the same time, pruned RotatE also improves, so the benefit is not exclusive to GNNs; pruning appears to help the prediction task itself, not only neighborhood message passing.
+
+\paragraph{Cross-model comparison and scope limitations.}
+We refrain from strong claims that R-GCN is universally better than RotatE (or vice versa). Absolute metric levels differ across models and development pilots mixed task definitions, so model-to-model comparison is less reliable than the within-model full-vs-pruned contrast, where pruned is clearly better. Relatedly, our split studies (random-pair vs.\ family-based) were conducted primarily with R-GCN during model development. We did not repeat every split ablation for RotatE. This is an intentional scope choice: the research goal is to use GNN link prediction as a tool to measure pruning effects on neurological indication ranking, not to exhaustively benchmark every embedding variant under every split. RotatE remains the non-GNN control for the main $2\times 2$ table; finer RotatE-only split analyses are left to future work.
+
+\paragraph{Novel drug--disease predictions.}
+Following training, we used the pruned R-GCN model to generate embeddings for drug and disease nodes and calculate cosine similarity scores between the learned drug and disease embeddings for candidate drug–disease pairs. We evaluated 662{,}178 candidate pairs, ranking drugs for each of the 79 neurodegenerative disease seed nodes according to their cosine similarity. Novel top 100 highest-scoring drug candidates were then retained for each disease for downstream analysis and prioritization. Table~\ref{tab:drug_candidates} lists the top-ranked candidate for the ten seed neurodegenerative diseases.
+
+Cosine similarity scores are highest for Alzheimer's disease, Parkinson's disease, and amyotrophic lateral sclerosis ($\geq 0.982$), and lowest for frontotemporal dementia and multiple system atrophy (0.648 and 0.685). Although we have not tested why the scores differ across diseases, we hypothesize that the KG has more annotations for the diseases that scored better. This may suggest that the model is not equally confident across all diseases.
+
+\paragraph{Limitations of novel indication prediction.}
+Novel drug-disease predictions should be read as candidates for further investigation, not as evidence of therapeutic efficacy. First, repeated predictions are prominent: DB01966 and DB0390 % TODO: confirm full DrugBank ID for DB0390
+appear in a large fraction of the top predictions, so the ranked lists are less diverse than 100 distinct candidates per disease would suggest. Second, some predicted DRG relationships are not conventional drugs, since the DRG nodes in OptimusKG also include chemical intermediates and lipid compounds. Third, a cosine similarity score is computed from learned embeddings rather than being the probability that a drug will work, so a high score indicates embedding proximity only and cannot be compared across diseases as a measure of efficacy.
+
+\section{Analysis}
+\subsection{Performance Analysis}
+% full vs bio-pruned task metrics (Table drug$\to$79), why pruning helps, plus seed$\times k$ complexity/time justifying BPO+GEN+DIS $k{=}1$; note full/RotatE baselines and that TxGNN is not a paired numeric comparison; single-run caveat.
+Table~\ref{tab:ablation} compares the full OptimusKG baseline with the pruned graph, and pruning helps both models. For RotatE, MRR rises from 0.518 to 0.564 and AUPRC from 0.421 to 0.501. The gain is much larger for R-GCN, where MRR goes from 0.079 to 0.588 and Hits@10 from 0.137 to 0.969. The full-graph R-GCN is close to chance (about 0.063 MRR and 0.127 Hits@10 for 79 candidates). This fits the idea that message passing suffers when many irrelevant neighbors are aggregated, but it may also reflect that full-graph training needed a fixed edge sample per relation to fit in memory. The test set has only about 66 queries, and one query is worth about 1.5 points, so small gaps such as RotatE's MRR should be read with caution. The R-GCN gap is far larger than that. Table~\ref{tab:prune-complexity} shows that this gain is cheap to get. Pruning time grows by about 3.2 seconds per hop (2.36, 5.56, and 8.74 seconds for $k{=}1,2,3$, respectively), which matches the $k\cdot|E_{\mathrm{allow}}|$ term in the complexity bound. Larger $k$ is not worth it. Going from $k{=}2$ to $k{=}3$ adds only 12{,}839 nodes and 0.1\% of the edges but raises the time by 57\%. By $k{=}2$ the graph already holds about half of OptimusKG, which defeats the purpose of pruning. Adding the disease seeds at $k{=}1$ raises retained nodes from 19{,}400 to 29{,}767 for only 0.33 extra seconds and guarantees that the 79 diseases are present. At $k{=}2$ they add almost nothing. These trends support our model's pruning seed algorithm, BPO+GEN+DIS with $k{=}1$, and our additional filtering then reduces the graph to 12{,}879 nodes and 90{,}200 edges. We have not measured training time or memory, so we cannot yet quantify downstream savings. Finally, the pruned graph is both smaller and neuroinflammation-focused, so size alone could explain these metric gains. The ablation outlined in Section~\ref{sec:ablation} shows that it does not.
+% For that contrast we use a one-sided Monte Carlo test: redraw the size-matched random graph \(N\) times, retrain, and compare drug$\to$79-disease MRR. If \(s\) is the pruned score and \(r_1,\ldots,r_N\) are the random scores, \(p = \frac{1}{1 + 66|s-\bar{r}|} \). A lower $p$ suggests that under the null hypothesis (i.e. a randomly pruned graph performs on par with a neuroinflamation-informed pruned graph), the graph's construction is highly improbable. Table~\ref{tab:mc-pval} applies the formula to the repeated experiments of randomly pruned a graph. Evidently, the statistical significance is very high for results on randomly pruning OptimusKG as opposed to using our proposed pruning, with everything else constant.
+
+\begin{comment}
+\begin{table}[t]
+\centering
+\small
+\caption{One-sided Monte Carlo $p$-values by metric ($N{=}3$).}
+\label{tab:mc-pval}
+\begin{tabular}{lcc}
+\toprule
+Metric & RotatE $p$ & R-GCN $p$ \\
+\midrule
+MRR     & 0.019 & 0.011 \\
+Hits@1  & 0.042 & 0.048 \\
+Hits@3  & 0.008 & 0.003 \\
+Hits@10 & 0.002 & 0.001 \\
+AUPRC   & 0.027 & 0.036 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{comment} 
+
+Our results are consistent with prior work, which demonstrates that task-specific filtering of biomedical KGs can improve drug-repurposing predictions. A study showed that metapath-based filtering of Hetionet and DRKG reduced graph size by 60\% and 26\%, respectively, and improved average drug––disease prediction MRR by 20.6\% and 8.9\%, respectively \cite{Ratajczak2022}. They attributed these improvements, in part, to increased neighborhood richness, greater relative representation of compound and disease entities, and more informative negative samples by reducing their distance from task-relevant nodes following filtering. These observations provide possible explanations for the obeserved improvements in our pruned RotateE and R-GCN models, although the effects of graph simplification likely also depends on retaining sufficient task-relevant connectivity.
+
+\begin{table*}[t]
+\centering
+\caption{Top drug––disease indications predicted by the pruned R-GCN for each neurodegenerative disease seed, ranked by cosine similarity in the learned embedding space.}
+\label{tab:drug_candidates}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.9}
+
+\begin{tabularx}{\textwidth}{
+    >{\raggedright\arraybackslash}p{1.8cm}
+    >{\raggedright\arraybackslash}p{1.5cm}
+    >{\centering\arraybackslash}p{1.1cm}
+    >{\raggedright\arraybackslash}X
+}
+\toprule
+\textbf{Disease} &
+\textbf{Top Drug Candidate} &
+\textbf{Cosine Similarity} &
+\textbf{Supporting or Contradictory Evidence} \\
+\midrule
+
+Alzheimer's disease (AD) &
+CTS-21166 &
+0.995 &
+CTS-21166 inhibits BACE1, an enzyme involved in producing amyloid-$\beta$, a protein that accumulates in AD plaques. The compound completed Phase I clinical trials for AD in 2008 \cite{Vassar2009}. However, no BACE1 inhibitor has been approved for AD, and CTS-21166 development was discontinued in 2014 for unclear reasons \cite{Ghosh2024, Astellas2014}. \\
+
+\midrule
+Multiple sclerosis (MS) &
+Belatacept &
+0.993 &
+Belatacept suppresses immune cell activation and was approved to prevent kidney transplant rejection \cite{Ippoliti2012}. Although it has not been tested in MS, the related drug abatacept failed to demonstrate clinical benefit in a Phase II trial for relapsing-remitting MS \cite{Khoury2017}, raising questions about this mechanism's therapeutic potential. \\
+
+\midrule
+Parkinson's disease (PD) &
+DB07462 &
+0.990 &
+DB07462 is an experimental compound that inhibits COMT, an enzyme that breaks down dopamine. COMT inhibitors are already used in PD to prolong the effects of levodopa, a standard medication for motor symptoms. Although DB07462 itself has not been tested in PD, its mechanism aligns with an established treatment strategy \cite{Rivest1999}. \\
+
+\midrule
+Amyotrophic lateral sclerosis (ALS) &
+Trametinib &
+0.982 &
+Trametinib inhibits MEK1/2, proteins involved in cellular signaling, and is approved for certain cancers. It improved survival and motor function in ALS mouse models, motivating clinical investigation. However, a Phase I/IIa trial was terminated due to safety and toxicity concerns \cite{Lee2021,MartinezGonzalez2026}. \\
+
+\midrule
+Huntington's disease (HD) &
+DB04463 &
+0.910 &
+DB04463 is an experimental compound that targets CBR1, a protein involved in drug metabolism. Although no direct therapeutic link between CBR1 and HD has been established, CBR1 participates in the metabolism of tetrabenazine, a medication used to manage HD symptoms. The prediction may therefore reflect an indirect drug-metabolism association rather than a direct therapeutic relationship \cite{MaayanLab}. \\
+
+\midrule
+Spinocerebellar ataxia type 2 (SCA2) &
+DB01966 &
+0.861 &
+DB01966 is an experimental compound that binds prosaposin (PSAP), a protein involved in cellular material breakdown and recycling. Although a direct link between PSAP and SCA2 has not been established, impaired protein clearance is relevant to neurodegeneration. PSAP has also been investigated in Parkinson's disease, providing an indirect biological connection \cite{Park2015}. \\
+
+\midrule
+Human prion diseases (PrDs) &
+DB01966 &
+0.847 &
+DB01966 binds PSAP, a protein involved in cellular waste processing and protein clearance \cite{Knox2024}. Prion diseases involve the accumulation of abnormally folded proteins in the brain. Although no direct therapeutic link has been established, shared involvement in protein clearance provides a possible biological rationale for the prediction \cite{Shim2016}. \\
+
+\midrule
+Lewy body dementia (LBD) &
+DB03536 &
+0.814 &
+DB03536 is an experimental compound that inhibits CTSF, a protein involved in breaking down cellular waste. Although CTSF has not been directly linked to LBD, the disease involves abnormal protein accumulation, making cellular waste processing a potentially relevant pathway \cite{Knox2024}. However, CTSF inhibition could interfere with normal protein clearance and potentially worsen protein buildup \cite{Liang2025}. \\
+
+\midrule
+Multiple system atrophy (MSA) &
+CHEMBL257626 &
+0.685 &
+CHEMBL257626 is an experimental compound that targets glutamate receptors, which regulate communication between neurons \cite{Knox2024}. Although it has not been tested in MSA, altered glutamate signaling may contribute to neuronal damage. Riluzole, which affects glutamate signaling, has been investigated in MSA, although its therapeutic benefit remains uncertain \cite{Bensimon2009,Seppi2006}. \\
+
+\midrule
+Frontotemporal dementia (FTD) &
+XL784 &
+0.648 &
+XL784 inhibits ADAM10 and other proteins involved in tissue remodeling and inflammation. Although it has not been tested in FTD, changes in ADAM10 have been reported in people with FTD, AD, and PD \cite{Ali2025}. However, ADAM10 also supports normal cellular functions, so inhibiting it may disrupt healthy processes and limit its therapeutic potential. \\
+
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Pruning complexity by seed set and hop radius $k$.
+Full OptimusKG has 191{,}737 nodes and 21{,}827{,}869 edges.
+Time is wall-clock for one prune call.
+Asymptotically, pruning runs in $O(|E| + k\cdot|E_{\mathrm{allow}}|)$ time
+and $O(|V| + |E_{\mathrm{allow}}|)$ space; larger seed sets do not change the
+worst-case bound but increase frontier growth and retained graph size at fixed $k$.
+The experimental setting (BPO+GEN+DIS, $k{=}1$) is in bold.}
+\label{tab:prune-complexity}
+\begin{tabular}{lrrrrrr}
+\toprule
+Seeds & $k$ & Nodes & Nodes retained & Edges & Edges retained & Time (s) \\
+\midrule
+BPO+GEN & 1 & 19{,}400 & 10.12\% & 4{,}058{,}536 & 18.59\% & 2.03 \\
+        & 2 & 94{,}841 & 49.46\% & 11{,}770{,}433 & 53.92\% & 5.24 \\
+\midrule
+\textbf{BPO+GEN+DIS} & \textbf{1} & \textbf{29{,}767} & \textbf{15.52\%} & \textbf{8{,}937{,}302} & \textbf{40.94\%} & \textbf{2.36} \\
+        & 2 & 98{,}737 & 51.50\% & 11{,}781{,}810 & 53.98\% & 5.56 \\
+        & 3 & 111{,}576 & 58.19\% & 11{,}804{,}531 & 54.08\% & 8.74 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+% size-matched random prune vs bio-prune/full shows random collapses while bio-prune stays strong, so biological context---not graph size alone---drives the gains.
+
+% to add to the above
+%O ur null hypothesis can deal with randomly pruned KGs and finding out their stats (like auprc, hits, and mrr).
+% Then we can see how statistically significant neuroinflamation-informed pruning is by calculating the pval.
+% A low pvalue will bolster the idea that neuroinformed pruning is superior to random (considering auprc, etc is higher).
+
+The full-vs-pruned comparison mixes two factors: which nodes we keep and how many we keep. To separate them, we added a size-matched control called \textsc{random-matched}. It is a randomly sampled subgraph with the same number of nodes as the pruned graph (12{,}879), and we forced in the 79 seed diseases so every candidate disease was present. The experimental conditions––models, hyperparameters, split, and evaluation––stayed the same, so only the node selection rule changes. Table~\ref{tab:ablation} shows that random-matched performs very poorly for both models. MRR is 0.024 for RotatE and 0.017 for R-GCN, compared with 0.564 and 0.588 on the pruned graph. Hits@10 is 0.015 and 0.000, compared with 0.916 and 0.969. These scores are also lower than those for the full graph and close to or below chance, which is about 0.063 for MRR and 0.127 for Hits@10 with 79 candidates. This suggests that graph size alone does not explain the gains from pruning. One possible reason is that both models rely on drug--gene--pathway--disease paths once drug--disease edges are masked. Neuroinflammation-guided pruning keeps these paths, while random sampling likely breaks many of them, but we have not tested this yet. This control also has limits. Random sampling damages graph structure in general, so it does not show that the neuroinflammation criterion itself is necessary. 
+
+\begin{table*}[t]
+
+\centering
+\small
+\caption{Drug $\to$ diseases (\texttt{INDICATION}): filtered ranking over
+79 neurodegenerative seed diseases. Full = unpruned OptimusKG baseline;
+pruned = BPO+GEN+DIS, $k{=}1$; random-matched = size-matched random
+induced subgraph (same node budget as pruned, seed diseases forced in).
+Shared random-pair split (90/5/5), seed~$=$~42.}
+\label{tab:ablation}
+\begin{tabular}{llccccc}
+\toprule
+Graph & Model & MRR & Hits@1 & Hits@3 & Hits@10 & AUPRC \\
+\midrule
+full (baseline) & RotatE & 0.518 & 0.336 & 0.626 & 0.916 & 0.421 \\
+pruned          & RotatE & 0.564 & \textbf{0.424} & 0.621 & 0.916 & \textbf{0.501} \\
+random-matched  & RotatE & 0.024 & 0.000 & 0.000 & 0.015 & 0.024 \\
+\midrule
+full (baseline) & R-GCN  & 0.079 & 0.036 & 0.057 & 0.137 & 0.012 \\
+pruned          & R-GCN  & \textbf{0.588} & 0.369 & \textbf{0.708} & \textbf{0.969} & 0.448 \\
+random-matched  & R-GCN  & 0.017 & 0.000 & 0.000 & 0.000 & 0.017 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Error Analysis}
+\label{sec:error-analysis}
+% Rank-bucket distribution from Hits@K + recurring failure modes and when pruning helps.
+
+We analyze ranking failures under the main drug$\to$79-disease
+\texttt{INDICATION} setting (Table~\ref{tab:drug-to-dis}).
+Because Hits@$K$ is cumulative, adjacent columns decompose the test
+queries into coarse rank buckets without per-query logs:
+rank~$=$~1 (Hits@1), ranks~2--3 (Hits@3$-$Hits@1),
+ranks~4--10 (Hits@10$-$Hits@3), and misses beyond~10
+($1-$Hits@10). With only $\sim$66 test queries, a single query moves a
+metric by $\approx$1.5 points, so we treat small bucket shifts as
+descriptive rather than definitive.
+
+\paragraph{Where mass sits.}
+For RotatE, pruning mainly moves queries into the top rank rather than
+fixing Hits@10 misses: Hits@1 rises from 0.336 to 0.424, while
+Hits@10 stays at 0.916 ($\approx$8\% of queries still miss the top~10
+under both graphs). The mid buckets are stable
+(ranks~2--3: $0.626{-}0.336{=}0.290$ full vs.\ $0.621{-}0.424{=}0.197$
+pruned; ranks~4--10: $0.290$ full vs.\ $0.295$ pruned), so the RotatE
+gain is a top-heavy reordering among already-near misses, not recovery
+of hard misses.
+R-GCN is the opposite extreme. On the full graph, most queries are
+deep failures (Hits@10 only 0.137 $\Rightarrow$ $\approx$86\% miss the
+top~10; Hits@1 only 0.036). After pruning, mass shifts into the top
+buckets (Hits@1 0.369, Hits@3 0.708, Hits@10 0.969), leaving only
+$\approx$3\% Hits@10 misses. Thus the dominant full-graph R-GCN error
+mode is near-total ranking collapse, not occasional mid-rank mistakes.
+
+\paragraph{Recurring failure modes.}
+Errors concentrate in three patterns.
+(i)~\emph{Hits@10 misses} (true disease outside the top~10).
+For RotatE these are a small but stubborn residue under both graphs,
+consistent with indications whose local evidence is weak even after
+noise reduction, or whose mechanism sits outside the
+neuroinflammation seed neighborhood.
+(ii)~\emph{Weak disease$\to$drug ranking.} Ranking all drugs for a
+fixed disease remains near chance even when drug$\to$79-disease
+ranking is strong, because the candidate set is much larger and the
+one-disease$\to$many-drugs problem is harder under the same embeddings.
+(iii)~\emph{Full-graph R-GCN collapse.} Message passing over the
+unpruned graph appears to drown indication signal in unrelated
+neighborhood structure; pruning removes that noise and converts deep
+misses into top-$K$ hits.
+
+\paragraph{When pruning helps.}
+These modes imply a conditional benefit: pruning helps most when the
+model is neighborhood-sensitive and the full graph is dominated by
+off-task connectivity (R-GCN), and helps more modestly when the model
+already retrieves the true disease near the top and mainly needs better
+top-1 calibration (RotatE). It does not by itself fix
+disease$\to$drug ranking or the remaining RotatE Hits@10 misses.
+Literature checks of whether high-ranked predictions are
+mechanistically plausible are deferred to
+Section~\ref{sec:biological-validation}.
+
+
+\subsection{Biological Validation of Predicted Candidates}
+\label{sec:biological-validation}
+
+Among the top 100 candidates, Alzheimer's disease (AD) accounted for 75 predictions, including all of the top 19 candidates, while multiple sclerosis and Parkinson's disease accounted for 23 and 2 predictions, respectively. This distribution indicates that the highest-ranked predictions were concentrated in a small subset of diseases, rather than being uniformly distributed across the disease set. One possible explanation is that AD has more richly annotated drug, gene, and pathway neighborhoods in the KG, providing stronger and more numerous connections for embedding-based rankings.
+
+To further characterize the biological relevance and potential limitations of these novel drug––disease predictions generated by the pruned R-GCN, we conducted a literature-driven review of the top-ranked drug candidate for each of the ten neurodegenerative disease seeds. For each candidate, we examined the drug's known mechanism of action in the DrugBank database \cite{Knox2024} as well as it's molecular target or associated pathway's relevance to disease pathology (Table ~\ref{tab:drug_candidates}). This analysis allowed us to examine representative predictions in greater detail, including the model's ability to generate predictions with biological integrity, with plausible mechanisms underlying connections between drug candidates and diseases. It is important to note that this study does not establish a candidate's therapeutic efficacy.
+
+The biological integrity for mechanistic connections underlying the ten top-ranked drug-disease candidates varied in strength. Several predictions were supported by established therapeutic mechanisms and were previously investigated in clinical trials or preclinical disease models. Notably, some of these candidates encountered clinical limitations, such as dose-limiting toxicities that led to discontinuation of treatment. Other predictions were supported by more indirect biological connections. Furthermore, several top-ranked candidates targeted key pathway intermediates in the wrong direction, promoting rather than inhibiting mediators required for therapeutic suppression. This limitation may arise from the knowledge graph's failure to encode node and edge representations, which capture biological associations but not the functional direction of drug-target interactions or a drug's disease-specific modulation. Although contraindication relationships––which we removed from our model––may provide negative drug––disease information, they do not explicitly solve this node-level limitation. 
+
+Additionally, biological plausibility varied across drug candidates and did not necessarily correspond to cosine similarity score. These scores represent similarity between learned drug and disease embeddings, rather than a probability of the candidate's efficacy.
+
+Previous GNN-based drug repurposing studies have also assessed the biological relevance of drug––disease predictions. A study reported that GDRnet, which prioritizes candidate treatments through heterogeneous KG link prediction, ranked established treatment drugs among the top 15 predictions for most diseases and identified COVID-19 candidates that were under investigation for therapeutic efficacy \cite{DOSHI2022105992}. Similarly, most of our model's top-ranked candidates, representing novel drug––disease relationships, represent relationships with biological relevance.
+
+\subsection{Discussions}
+% limitations (single seed; R-GCN-heavy split pilots; node- not edge-matched random), concrete next steps, and that predictions are hypotheses only (not clinical advice).
+\label{sec:discussions}
+
+\paragraph{Limitations.}
+Our conclusions are constrained by several evidence-backed limits. We do not yet provide multi-seed variance, so small metric gaps should not be over-interpreted. Second, split pilots (random-pair vs.\ family-based) were conducted primarily with R-GCN, so RotatE was not exhaustively re-swept under every development choice. Third, the random-matched ablation matches \emph{node} budget, not edge budget or path structure; a poor random graph therefore shows that size alone is insufficient, but does not prove that neuroinflammation is the unique useful criterion. Fourth, \texttt{CONTRAINDICATION} edges were too few for stable ranking and were dropped. Finally, biological review of top predictions (Section~\ref{sec:biological-validation}) shows that high embedding similarity need not imply therapeutic directionality: the KG encodes associations more readily than signed mechanisms (agonism vs. inhibition).
+
+\paragraph{Future directions.}
+These gaps suggest concrete next steps. Statistically, we should repeat training across seeds and report bootstrap or paired tests on per-query ranks for full vs.\ pruned vs.\ random-matched. We should also run further ensure that pruning is statistically significant with more random runs. For ablation strength, an edge-budget-matched or path-preserving random control would better isolate biological content from generic connectivity. For errors, combining Hits@10 miss audits with signed drug--target semantics (or carefully reintroducing contraindications) may reduce directionally implausible top hits. Extending evaluation to zero-shot disease holdout and adding path-level explanations for top candidates would further test whether pruning improves both accuracy and interpretability.
+
+\paragraph{Broader implications.}
+The practical implication is cautious: pruned-graph GNN ranking can surface neurodegenerative repurposing \emph{hypotheses} more computationally cheaply than full-graph training, but the outputs are not clinical recommendations. Incorrectly ranked or mechanistically inverted candidates could mislead follow-up if treated as evidence of efficacy. Any downstream use should require independent pharmacological and clinical validation, with attention to diseases that are underrepresented in the KG and therefore systematically harder for the model.
+
+\section{Conclusion}
+
+\section*{Acknowledgments}
+
+% Bibliography entries for the entire Anthology, followed by custom entries
+%\bibliography{custom,anthology-overleaf-1,anthology-overleaf-2}
+
+% Custom bibliography entries only
+
+\appendix
+
+\section{Example Appendix}
+\label{sec:appendix}
+
+This is an appendix.
+
+\bibliography{custom.bib}
+
+\end{document}
